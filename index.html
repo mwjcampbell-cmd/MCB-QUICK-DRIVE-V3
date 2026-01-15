@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0f14" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon-192.png" />
+  <title>MCB Quick Drive</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img class="logoimg" src="./logo.png" alt="MCB logo" />
+      <div>
+        <div class="title">MCB Quick Drive</div>
+        <div class="subtitle" id="statusText">Ready</div>
+      </div>
+    </div>
+
+    <div class="top-actions">
+      <button class="btn ghost" id="btnSettings" title="Settings" aria-label="Settings">⚙︎</button>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Main tabs">
+    <button class="tab active" data-tab="addresses" role="tab" aria-selected="true">Addresses</button>
+    <button class="tab" data-tab="history" role="tab" aria-selected="false">History</button>
+  </nav>
+
+  <main class="container">
+    <!-- GROUP BAR -->
+    <section class="groupbar" aria-label="Groups">
+      <div class="groupbar-left">
+        <div class="pillbar" id="groupPills" aria-label="Group tabs"></div>
+      </div>
+      <div class="groupbar-right">
+        <button class="btn small" id="btnAddGroup">+ Group</button>
+      </div>
+    </section>
+
+    <!-- ADDRESSES TAB -->
+    <section id="tab-addresses" class="tabpage active" role="tabpanel" aria-label="Addresses">
+      <section class="panel">
+        <div class="panel-head">
+          <div class="panel-title">Add address</div>
+        </div>
+
+        <form id="addressForm" class="form">
+          <div class="row">
+            <label class="field">
+              <span>Name <span class="req">*</span></span>
+              <input id="inpName" required maxlength="60" placeholder="e.g., Smith Job" />
+            </label>
+            <label class="field">
+              <span>Address <span class="req">*</span></span>
+              <input id="inpAddress" required maxlength="140" placeholder="e.g., 123 Great North Rd, Auckland" />
+            </label>
+          </div>
+
+          <div class="row row-actions">
+            <button type="submit" class="btn primary" id="btnSave">Geocode & Save</button>
+            <button type="button" class="btn ghost" id="btnClear">Clear</button>
+          </div>
+
+          <div class="hint">
+            Uses OpenStreetMap (Nominatim) to geocode the address before saving so Waze navigates to the right spot.
+          </div>
+        </form>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <div class="panel-title">Saved addresses</div>
+          <div class="panel-actions">
+            <div class="seg" role="group" aria-label="Sort mode">
+              <button class="seg-btn active" id="sortAlpha">A–Z</button>
+              <button class="seg-btn" id="sortLast">Last used</button>
+            </div>
+            <button class="btn small ghost" id="btnExport">Export</button>
+            <label class="btn small ghost filebtn">
+              Import
+              <input type="file" id="fileImport" accept="application/json" />
+            </label>
+          </div>
+        </div>
+
+        <div id="addressesList" class="list" aria-live="polite"></div>
+      </section>
+    </section>
+
+    <!-- HISTORY TAB -->
+    <section id="tab-history" class="tabpage" role="tabpanel" aria-label="History">
+      <section class="panel">
+        <div class="panel-head">
+          <div class="panel-title">Drive history</div>
+          <div class="panel-actions">
+            <button class="btn small ghost" id="btnClearHistory">Clear</button>
+          </div>
+        </div>
+        <div class="hint">Each time you tap “Drive”, a record is added with time & date. Handy when you want a quick “last used” view too.</div>
+        <div id="historyList" class="list"></div>
+      </section>
+    </section>
+  </main>
+
+  <!-- SETTINGS / MANAGE GROUPS MODAL -->
+  <dialog id="dlgSettings" class="modal">
+    <form method="dialog" class="modal-card">
+      <div class="modal-head">
+        <div class="modal-title">Settings & Groups</div>
+        <button class="btn ghost small" value="cancel" aria-label="Close">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="section-title">Groups</div>
+        <div id="groupsList" class="list compact"></div>
+
+        <div class="section-title">Geocoding</div>
+        <div class="hint">
+          Geocoding uses the free Nominatim service. If it fails (no internet / rate limit), you can still save the address,
+          but Waze may be less precise.
+        </div>
+
+        <div class="section-title">About</div>
+        <div class="hint">MCB Quick Drive is a lightweight PWA. Install it to your Home Screen for a fast “open Waze & drive” flow.</div>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn ghost" value="cancel">Close</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- EDIT ADDRESS MODAL -->
+  <dialog id="dlgEdit" class="modal">
+    <form method="dialog" class="modal-card" id="editForm">
+      <div class="modal-head">
+        <div class="modal-title" id="editTitle">Edit address</div>
+        <button class="btn ghost small" value="cancel" aria-label="Close">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <input type="hidden" id="editId" />
+        <label class="field">
+          <span>Name <span class="req">*</span></span>
+          <input id="editName" required maxlength="60" />
+        </label>
+        <label class="field">
+          <span>Address <span class="req">*</span></span>
+          <input id="editAddress" required maxlength="140" />
+        </label>
+        <div class="hint">Saving will re-geocode (recommended) so Waze gets updated coordinates.</div>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn ghost" value="cancel">Cancel</button>
+        <button class="btn primary" id="btnEditSave" value="default">Geocode & Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ADD GROUP MODAL -->
+  <dialog id="dlgAddGroup" class="modal">
+    <form method="dialog" class="modal-card" id="groupForm">
+      <div class="modal-head">
+        <div class="modal-title">New group</div>
+        <button class="btn ghost small" value="cancel" aria-label="Close">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <label class="field">
+          <span>Group name <span class="req">*</span></span>
+          <input id="newGroupName" required maxlength="40" placeholder="e.g., North Shore" />
+        </label>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn ghost" value="cancel">Cancel</button>
+        <button class="btn primary" id="btnCreateGroup" value="default">Create</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="./app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js'));
+    }
+  </script>
+</body>
+</html>
